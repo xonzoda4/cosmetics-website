@@ -51,6 +51,14 @@ func TestClientRequestsAndErrors(t *testing.T) {
 	require.Equal(t, "HTML", lastBody["parse_mode"])
 	require.NotNil(t, lastBody["reply_markup"])
 
+	// Regression: without a keyboard the field must be absent (Telegram answers 400 to "reply_markup": null).
+	_, err = c.SendMessage(ctx, 5, "plain", nil)
+	require.NoError(t, err)
+	require.NotContains(t, lastBody, "reply_markup")
+	_, err = c.SendMessage(ctx, 5, "plain", &SendOpts{})
+	require.NoError(t, err)
+	require.NotContains(t, lastBody, "reply_markup")
+
 	_, err = c.SendMessage(ctx, 13, "x", nil)
 	var ae *APIError
 	require.ErrorAs(t, err, &ae)

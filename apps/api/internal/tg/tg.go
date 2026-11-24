@@ -152,9 +152,12 @@ func markup(opts *SendOpts) any {
 
 func (c *Client) SendMessage(ctx context.Context, chatID int64, html string, opts *SendOpts) (int64, error) {
 	var m Message
-	err := c.call(ctx, 15*time.Second, "sendMessage", map[string]any{
-		"chat_id": chatID, "text": html, "parse_mode": "HTML", "disable_web_page_preview": true, "reply_markup": markup(opts),
-	}, &m)
+	payload := map[string]any{"chat_id": chatID, "text": html, "parse_mode": "HTML", "disable_web_page_preview": true}
+	// Telegram rejects "reply_markup": null ("object expected as reply markup"), so only send it when set.
+	if mk := markup(opts); mk != nil {
+		payload["reply_markup"] = mk
+	}
+	err := c.call(ctx, 15*time.Second, "sendMessage", payload, &m)
 	return m.MessageID, err
 }
 

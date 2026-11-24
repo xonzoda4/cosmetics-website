@@ -77,7 +77,7 @@ func Load() (*Config, error) {
 		},
 	}
 	if c.DirectURL == "" {
-		c.DirectURL = c.DatabaseURL
+		c.DirectURL = DeriveDirectURL(c.DatabaseURL)
 	}
 	c.BotMode = get("BOT_MODE", "")
 	if c.BotMode == "" {
@@ -154,3 +154,7 @@ func getInt64(k string, def int64) int64 {
 	}
 	return def
 }
+
+// DeriveDirectURL turns a Neon pooled URL (host "<endpoint>-pooler.<region>...") into the direct one.
+// Other URLs are returned unchanged.
+func DeriveDirectURL(u string) string { return strings.Replace(u, "-pooler.", ".", 1) }

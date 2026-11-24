@@ -49,6 +49,8 @@ func Migrate(ctx context.Context, url string) error {
 	if err != nil {
 		return err
 	}
+	// No prepared statements: migrations must also work if someone points them at a pooled (PgBouncer) URL.
+	cfg.ConnConfig.DefaultQueryExecMode = pgx.QueryExecModeSimpleProtocol
 	sqlDB := stdlib.OpenDB(*cfg.ConnConfig)
 	defer sqlDB.Close()
 	return MigrateDB(ctx, sqlDB)
