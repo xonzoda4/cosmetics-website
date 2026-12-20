@@ -74,6 +74,7 @@ func TestClientRequestsAndErrors(t *testing.T) {
 	require.Contains(t, lastBody, "reply_markup", "edits send an explicit (possibly empty) keyboard so buttons can be removed")
 	require.NoError(t, c.SetWebhook(ctx, "https://x/y", "sec"))
 	require.Equal(t, "sec", lastBody["secret_token"])
+	require.Equal(t, false, lastBody["drop_pending_updates"], "redeploying must preserve pending logins and callbacks")
 }
 
 func TestTokenIsRedactedFromTransportErrors(t *testing.T) {

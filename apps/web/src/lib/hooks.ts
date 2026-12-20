@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api, errorInfo } from "./api";
 
 /** Load JSON from the API; pass null to skip. Re-runs whenever `path` changes. */
-export function useApi<T>(path: string | null) {
+export function useApi<T>(path: string | null, pollMs = 0) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(path !== null);
@@ -29,7 +29,17 @@ export function useApi<T>(path: string | null) {
 
   useEffect(() => {
     void load();
-  }, [load]);
+    if (!pollMs || !path) return;
+    const refresh = () => {
+      if (document.visibilityState === "visible") void load();
+    };
+    const timer = setInterval(refresh, pollMs);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [load, path, pollMs]);
 
   return { data, error, loading, reload: load, setData };
 }
@@ -39,7 +49,7 @@ export function useAction() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fields, setFields] = useState<Record<string, string>>({});
-  const run = useCallback(async <T,>(fn: () => Promise<T>): Promise<T | undefined> => {
+  const run = useCallback(async <T>(fn: () => Promise<T>): Promise<T | undefined> => {
     setBusy(true);
     setError(null);
     setFields({});

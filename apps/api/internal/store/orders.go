@@ -154,27 +154,32 @@ func (q *Queries) ListAdminOrders(ctx context.Context, f AdminOrderFilter) ([]Or
 }
 
 // OrderStats returns order counts per status and the number of active orders nobody has claimed.
-func (q *Queries) OrderStats(ctx context.Context) (map[string]int, int, error) {
-	rows, err := q.db.Query(ctx, `SELECT status, count(*)::int FROM orders GROUP BY status`)
+func (q *Queries) OrderStats(ctx context.Context) (map[string]int, int, int64, error) {
+	rows, err := q.db.Query(ctx, `SELECT status, count(*)::int, sum(total_amount)::bigint FROM orders GROUP BY status`)
 	if err != nil {
-		return nil, 0, err
+		return nil, 0, 0, err
 	}
 	defer rows.Close()
 	m := map[string]int{"waiting": 0, "confirmed": 0, "shipping": 0, "delivered": 0, "rejected": 0}
+	var amount int64
 	for rows.Next() {
+		var sum int64
 		var s string
 		var n int
-		if err := rows.Scan(&s, &n); err != nil {
-			return nil, 0, err
+		if err := rows.Scan(&s, &n, &sum); err != nil {
+			return nil, 0, 0, err
 		}
 		m[s] = n
+		if s == "delivered" {
+			amount = sum
+		}
 	}
 	if err := rows.Err(); err != nil {
-		return nil, 0, err
+		return nil, 0, 0, err
 	}
 	var unassigned int
 	err = q.db.QueryRow(ctx, `SELECT count(*)::int FROM orders WHERE assigned_admin_id IS NULL AND status IN ('waiting','confirmed','shipping')`).Scan(&unassigned)
-	return m, unassigned, err
+	return m, unassigned, amount, err
 }
 
 // ---------- history & notes ----------

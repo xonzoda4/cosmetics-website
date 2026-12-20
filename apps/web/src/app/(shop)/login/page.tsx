@@ -29,6 +29,7 @@ function LoginInner() {
   const [link, setLink] = useState("");
   const [error, setError] = useState<string | null>(null);
   const req = useRef<Start | null>(null);
+  const polling = useRef(false);
 
   useEffect(() => {
     if (!loading && user) router.replace(next);
@@ -36,9 +37,12 @@ function LoginInner() {
 
   const poll = useCallback(async () => {
     const r = req.current;
-    if (!r) return;
+    if (!r || polling.current) return;
+    polling.current = true;
     try {
       const res = await api<Poll>("/auth/telegram/poll", { body: { code: r.code, secret: r.secret }, anonymous: true });
+      if (req.current !== r) return;
+      setError(null);
       if (res.status === "confirmed" && res.tokens) {
         req.current = null;
         setSession(res.tokens);
@@ -48,7 +52,15 @@ function LoginInner() {
         setPhase("expired");
       }
     } catch {
-      /* temporary network problem: keep polling */
+      if (req.current !== r) return;
+      if (Date.now() >= Date.parse(r.expiresAt)) {
+        req.current = null;
+        setPhase("expired");
+      } else {
+        setError("Ulanish uzildi. Tasdiqni yana tekshiryapmiz.");
+      }
+    } finally {
+      polling.current = false;
     }
   }, [next, router]);
 
@@ -65,6 +77,7 @@ function LoginInner() {
 
   async function start() {
     setError(null);
+    req.current = null;
     setPhase("starting");
     try {
       const r = await api<Start>("/auth/telegram/start", { method: "POST", anonymous: true });
@@ -81,15 +94,15 @@ function LoginInner() {
   if (loading || user) return <PageLoader />;
 
   return (
-    <div className="mx-auto max-w-md py-14 sm:py-20">
-      <p className="label-xs">Kirish</p>
-      <h1 className="mt-2 text-[26px] font-semibold uppercase tracking-[0.04em]">Telegram orqali kiring</h1>
-      <p className="mt-3 text-[13px] text-muted">Parol va ro&apos;yxatdan o&apos;tish shart emas. Buyurtma holati haqida xabarlar ham shu Telegram akkauntingizga keladi.</p>
+    <div className="mx-auto my-10 max-w-lg rounded-3xl border border-line bg-card p-6 sm:my-16 sm:p-10">
+      <img src="/poppy.jpg" alt="" className="mb-4 size-20 rounded-full object-cover" />
+      <h1 className="shop-title mt-2">Telegram orqali kiring</h1>
+      <p className="mt-3 text-sm text-muted">Parol va ro&apos;yxatdan o&apos;tish shart emas. Buyurtma holati haqida xabarlar ham shu Telegram akkauntingizga keladi.</p>
 
-      <ol className="mt-8 space-y-3 text-[13px]">
-        {["Pastdagi tugmani bosing", "Telegram'da «Start» (Boshlash) tugmasini bosing", "Shu sahifaga qaytasiz: avtomatik tizimga kirasiz"].map((t, i) => (
+      <ol className="mt-8 space-y-3 text-sm">
+        {["Pastdagi tugmani bosing", "Telegram'da «Start» (Boshlash) tugmasini bosing", "Shu sahifaga qayting. Hisobingiz avtomatik ochiladi."].map((t, i) => (
           <li key={t} className="flex gap-3">
-            <span className="grid size-6 shrink-0 place-items-center border border-ink text-[11px] font-semibold">{i + 1}</span>
+            <span className="grid size-6 shrink-0 place-items-center rounded-full bg-accent-soft text-accent text-xs font-semibold">{i + 1}</span>
             <span className="pt-0.5">{t}</span>
           </li>
         ))}
@@ -101,7 +114,7 @@ function LoginInner() {
 
         {phase === "waiting" ? (
           <>
-            <a href={link} target="_blank" rel="noopener noreferrer" className="inline-flex h-12 w-full items-center justify-center gap-2 bg-ink px-7 text-[12px] font-medium uppercase tracking-[0.08em] text-paper hover:bg-black">
+            <a href={link} target="_blank" rel="noopener noreferrer" className="inline-flex h-12 w-full rounded-full items-center justify-center gap-2 bg-ink px-7 text-[12px] font-medium uppercase tracking-[0.08em] text-paper hover:bg-black">
               <Send className="size-4" /> Telegram&apos;ni ochish
             </a>
             <p className="flex items-center justify-center gap-2 text-[12px] text-muted">
@@ -117,7 +130,7 @@ function LoginInner() {
           </Button>
         )}
       </div>
-      <p className="mt-6 text-[11px] leading-relaxed text-muted">Havola 5 daqiqa amal qiladi. Biz faqat Telegram ismingiz va username&apos;ingizni olamiz.</p>
+      <p className="mt-6 text-[11px] leading-relaxed text-muted">Havola 5 daqiqa amal qiladi. Profilingiz uchun Telegram ID, ism va foydalanuvchi nomidan foydalanamiz.</p>
     </div>
   );
 }

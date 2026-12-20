@@ -12,7 +12,7 @@ export function PageHeader({ title, sub, actions }: { title: string; sub?: strin
     <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
       <div>
         {sub && <p className="label-xs">{sub}</p>}
-        <h1 className="mt-1 text-[24px] font-semibold uppercase tracking-[0.04em]">{title}</h1>
+        <h1 className="mt-1 text-[26px] font-semibold leading-tight tracking-tight sm:text-[30px]">{title}</h1>
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
@@ -24,7 +24,7 @@ export function Panel({ title, children, actions }: { title?: string; children: 
     <section className="border border-line bg-card">
       {(title || actions) && (
         <div className="flex items-center justify-between border-b border-line px-4 py-3">
-          <h2 className="label-xs">{title}</h2>
+          <h2 className="text-sm font-semibold">{title}</h2>
           {actions}
         </div>
       )}
@@ -42,12 +42,12 @@ export function KV({ k, children }: { k: string; children: ReactNode }) {
   );
 }
 
-const GRID = "md:grid-cols-[84px_minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_120px]";
+const GRID = "xl:grid-cols-[74px_minmax(0,1.6fr)_minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)_120px]";
 
 export function OrdersList({ items }: { items: OrderSummary[] }) {
   return (
     <div className="border border-line bg-card">
-      <div className={`hidden border-b border-line px-4 py-2.5 md:grid ${GRID} gap-4`}>
+      <div className={`hidden border-b border-line px-4 py-2.5 xl:grid ${GRID} gap-4`}>
         {["Raqam", "Mijoz", "Summa", "Holat", "Admin", "Sana"].map((h) => (
           <span key={h} className="label-xs">
             {h}
@@ -57,8 +57,8 @@ export function OrdersList({ items }: { items: OrderSummary[] }) {
       <ul className="divide-y divide-line">
         {items.map((o) => (
           <li key={o.id}>
-            <Link href={`/admin/orders/${o.id}`} className={`grid gap-x-4 gap-y-1 px-4 py-3.5 hover:bg-ink/[0.03] md:items-center ${GRID}`}>
-              <span className="flex items-center gap-1.5 text-[13px] font-semibold">
+            <Link href={`/admin/orders/${o.id}`} className={`grid grid-cols-2 items-center gap-x-4 gap-y-2 px-4 py-4 hover:bg-accent-soft/40 ${GRID}`}>
+              <span className="flex items-center gap-1.5 text-[14px] font-semibold text-accent">
                 #{o.number}
                 {o.duplicateReceipt && <AlertTriangle className="size-3.5 text-warn" aria-label="Chek takrorlangan bo'lishi mumkin" />}
               </span>
@@ -66,7 +66,7 @@ export function OrdersList({ items }: { items: OrderSummary[] }) {
                 <span className="block truncate text-[13px]">{o.customerName}</span>
                 <span className="block text-[12px] text-muted">{o.phone}</span>
               </span>
-              <span className="text-[13px] font-medium">{money(o.totalAmount)}</span>
+              <span className="text-[13px] font-semibold">{money(o.totalAmount)}</span>
               <span>
                 <StatusBadge status={o.status} />
               </span>

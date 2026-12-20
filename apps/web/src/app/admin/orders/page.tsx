@@ -33,7 +33,7 @@ function Inner() {
   if (status) qs.set("status", status);
   if (assigned) qs.set("assigned", assigned);
   if (q) qs.set("q", q);
-  const { data, error, loading } = useApi<Page<OrderSummary>>(`/admin/orders?${qs}`);
+  const { data, error, loading } = useApi<Page<OrderSummary>>(`/admin/orders?${qs}`, 15000);
 
   const count = (s: OrderStatus | "") => (!stats ? null : s === "" ? Object.values(stats.counts).reduce((a, b) => a + b, 0) : stats.counts[s]);
 
@@ -57,8 +57,8 @@ function Inner() {
             go({ q: search.trim(), page: "1" });
           }}
         >
-          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Raqam, telefon yoki ism…" aria-label="Qidirish" className="border-r-0" />
-          <Button type="submit" aria-label="Qidirish" className="px-4">
+          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Raqam, telefon yoki ism…" aria-label="Qidirish" className="rounded-r-none" />
+          <Button type="submit" aria-label="Qidirish" className="px-4 !rounded-l-none">
             <Search className="size-4" />
           </Button>
         </form>

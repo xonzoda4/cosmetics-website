@@ -77,6 +77,6 @@ func (q *Queries) SetUserActive(ctx context.Context, id string, active bool) err
 
 func (q *Queries) UpdateMe(ctx context.Context, id string, phone *string, notifications *bool) (*User, error) {
 	return one[User](q.db.Query(ctx, `
-		UPDATE users SET phone = COALESCE($2, phone), notifications_enabled = COALESCE($3, notifications_enabled), updated_at = now()
+		UPDATE users SET phone = NULLIF(COALESCE($2, phone), ''), notifications_enabled = COALESCE($3, notifications_enabled), updated_at = now()
 		WHERE id = $1 RETURNING `+userCols, id, phone, notifications))
 }

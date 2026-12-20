@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
@@ -227,7 +228,10 @@ type UpdateMeInput struct {
 
 func (a *Auth) UpdateMe(ctx context.Context, u *store.User, in UpdateMeInput) (*store.User, error) {
 	var phone *string
-	if in.Phone != nil && *in.Phone != "" {
+	if in.Phone != nil && strings.TrimSpace(*in.Phone) == "" {
+		empty := ""
+		phone = &empty
+	} else if in.Phone != nil {
 		p, ok := normalizePhone(*in.Phone)
 		if !ok {
 			return nil, apperr.Field("phone", "Telefon raqami noto'g'ri. Masalan: +998 90 123 45 67")

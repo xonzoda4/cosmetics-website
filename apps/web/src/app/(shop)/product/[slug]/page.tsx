@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 async function load(slug: string): Promise<ProductDetail> {
   try {
-    return await publicGet<ProductDetail>(`/products/${encodeURIComponent(slug)}`, 15);
+    return await publicGet<ProductDetail>(`/products/${encodeURIComponent(slug)}`);
   } catch (e) {
     if (e instanceof ApiError && e.status === 404) notFound();
     throw e;

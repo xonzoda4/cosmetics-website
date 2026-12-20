@@ -321,3 +321,40 @@ func (q *Queries) SetProductImages(ctx context.Context, productID string, fileID
 	}
 	return nil
 }
+
+// CheckoutRow is the current price and availability for one active selection.
+type CheckoutRow struct {
+	ID    string            `db:"id"`
+	Slug  string            `db:"slug"`
+	Name  string            `db:"name"`
+	Label string            `db:"label"`
+	Price int64             `db:"price"`
+	Limit int               `db:"qty_limit"`
+	Image map[string]string `db:"image"`
+}
+
+func (q *Queries) CheckoutRows(ctx context.Context, ids []string) ([]CheckoutRow, error) {
+	return list[CheckoutRow](q.db.Query(ctx, `
+ SELECT v.id, p.slug, p.name, v.label, v.price, LEAST(v.stock,10) AS qty_limit, f.variants AS image
+ FROM product_variants v JOIN products p ON p.id = v.product_id JOIN categories c ON c.id = p.category_id
+ LEFT JOIN files f ON f.id=COALESCE(v.image_file_id, (SELECT pi.file_id FROM product_images pi WHERE pi.product_id=p.id ORDER BY pi.position, pi.id LIMIT 1))
+ WHERE v.id::text = ANY($1::text[]) AND v.is_active AND p.status = 'active' AND c.is_active`, ids))
+}
+
+func (q *Queries) LockProductStock(ctx context.Context, productID string) (map[string]int, error) {
+	rows, err := q.db.Query(ctx, `SELECT id,stock FROM product_variants WHERE product_id=$1 ORDER BY id FOR UPDATE`, productID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	current := map[string]int{}
+	for rows.Next() {
+		var id string
+		var stock int
+		if err := rows.Scan(&id, &stock); err != nil {
+			return nil, err
+		}
+		current[id] = stock
+	}
+	return current, rows.Err()
+}

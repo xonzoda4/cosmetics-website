@@ -44,7 +44,12 @@ func main() {
 	if err != nil {
 		log.Fatalf("app: %v", err)
 	}
-	a.StartBot(ctx)
+	if err := a.StartBot(ctx); err != nil {
+		if cfg.IsProd() {
+			log.Fatalf("bot: %v", err)
+		}
+		logger.Warn("bot unavailable", "err", err)
+	}
 
 	srv := &http.Server{
 		Addr:              ":" + cfg.Port,

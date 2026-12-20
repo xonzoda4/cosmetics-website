@@ -89,6 +89,15 @@ export interface ProductDetail {
 }
 
 export interface PaymentInfo {
+  items?: Record<string, {
+    id: string;
+    slug: string;
+    name: string;
+    label: string;
+    image: ImageURLs | null;
+    price: number;
+    maxQuantity: number;
+  }>;
   cardNumber: string;
   cardHolder: string;
   paymentNote: string;
@@ -154,6 +163,7 @@ export interface OrderSummary {
 export interface Stats {
   counts: Record<OrderStatus, number>;
   unassigned: number;
+  deliveredAmount: number;
 }
 
 export interface AdminVariant {

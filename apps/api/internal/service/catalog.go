@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"strings"
 	"time"
 
@@ -301,18 +302,19 @@ type VariantInput struct {
 }
 
 type ProductInput struct {
-	CategoryID  string         `json:"categoryId" validate:"required,uuid"`
-	Name        string         `json:"name" validate:"required,min=2,max=200"`
-	Brand       string         `json:"brand" validate:"max=100"`
-	Description string         `json:"description" validate:"max=10000"`
-	Ingredients string         `json:"ingredients" validate:"max=5000"`
-	HowToUse    string         `json:"howToUse" validate:"max=5000"`
-	OptionLabel string         `json:"optionLabel" validate:"max=40"`
-	Status      string         `json:"status" validate:"required,oneof=draft active archived"`
-	IsNew       bool           `json:"isNew"`
-	IsFeatured  bool           `json:"isFeatured"`
-	ImageIDs    []string       `json:"imageIds" validate:"max=8,dive,uuid"`
-	Variants    []VariantInput `json:"variants" validate:"required,min=1,max=30,dive"`
+	ExpectedStock map[string]int `json:"expectedStock" validate:"omitempty,max=30"`
+	CategoryID    string         `json:"categoryId" validate:"required,uuid"`
+	Name          string         `json:"name" validate:"required,min=2,max=200"`
+	Brand         string         `json:"brand" validate:"max=100"`
+	Description   string         `json:"description" validate:"max=10000"`
+	Ingredients   string         `json:"ingredients" validate:"max=5000"`
+	HowToUse      string         `json:"howToUse" validate:"max=5000"`
+	OptionLabel   string         `json:"optionLabel" validate:"max=40"`
+	Status        string         `json:"status" validate:"required,oneof=draft active archived"`
+	IsNew         bool           `json:"isNew"`
+	IsFeatured    bool           `json:"isFeatured"`
+	ImageIDs      []string       `json:"imageIds" validate:"max=8,dive,uuid"`
+	Variants      []VariantInput `json:"variants" validate:"required,min=1,max=30,dive"`
 }
 
 type AdminVariant struct {
@@ -566,6 +568,16 @@ func (c *Catalog) UpdateProduct(ctx context.Context, actor *store.User, id strin
 	err = st.InTx(ctx, func(q *store.Queries) error {
 		if err := q.UpdateProduct(ctx, p); err != nil {
 			return err
+		}
+		// Lock in the same order as checkout. A stale editor must never restore sold stock.
+		if in.ExpectedStock != nil {
+			current, err := q.LockProductStock(ctx, id)
+			if err != nil {
+				return err
+			}
+			if !maps.Equal(current, in.ExpectedStock) {
+				return apperr.Conflict("stock_changed", "Ombordagi qoldiq yoki variantlar o‘zgardi. Sahifani yangilang va o‘zgarishlarni qayta kiriting.")
+			}
 		}
 		if err := q.SetProductImages(ctx, id, in.ImageIDs); err != nil {
 			return err

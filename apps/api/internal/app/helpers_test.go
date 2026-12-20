@@ -38,8 +38,8 @@ func TestMain(m *testing.M) {
 	}
 	ctx := context.Background()
 	// The suite drops the whole schema: never let it near anything but a throwaway "*_test" database.
-	if !strings.Contains(strings.SplitN(url, "?", 2)[0], "_test") {
-		fmt.Fprintln(os.Stderr, "refusing to run: TEST_DATABASE_URL must point to a database whose name contains _test")
+	if !strings.HasSuffix(strings.SplitN(url, "?", 2)[0], "_test") {
+		fmt.Fprintln(os.Stderr, "refusing to run: TEST_DATABASE_URL must point to a database whose name ends in _test")
 		os.Exit(1)
 	}
 	if err := db.Reset(ctx, url); err != nil {

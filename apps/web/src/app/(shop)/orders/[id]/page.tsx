@@ -54,7 +54,7 @@ function Inner() {
       </Link>
       <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-[26px] font-semibold uppercase tracking-[0.04em]">Buyurtma #{o.number}</h1>
+          <h1 className="shop-title">Buyurtma #{o.number}</h1>
           <p className="mt-1 text-[12px] text-muted">{dateTime(o.createdAt)}</p>
         </div>
         <StatusBadge status={o.status} />
@@ -77,16 +77,17 @@ function Inner() {
         <div className="space-y-8">
           <section>
             <h2 className="label-xs mb-4">Holat</h2>
-            <ol className="border border-line bg-card">
+            <ol className="rounded-2xl border border-line bg-card">
               {STEPS.map((s, i) => {
                 const at = reached.get(s.status);
-                const done = !!at || (!rejected && i < idx);
+                const done = !!at;
                 const current = !rejected && i === idx;
+                if (!done && !current && (rejected || i < idx)) return null;
                 return (
                   <li key={s.status} className={cx("flex items-center gap-4 border-b border-line px-4 py-3.5 last:border-b-0", !done && !current && "text-muted")}>
-                    <span className={cx("grid size-6 shrink-0 place-items-center border text-[11px]", done || current ? "border-ink bg-ink text-paper" : "border-line")}>{done ? <Check className="size-3.5" /> : i + 1}</span>
+                    <span className={cx("grid size-6 shrink-0 place-items-center rounded-full border text-[11px]", done || current ? "border-ink bg-ink text-paper" : "border-line")}>{done ? <Check className="size-3.5" /> : i + 1}</span>
                     <div className="min-w-0 flex-1">
-                      <p className="text-[13px] font-medium uppercase tracking-[0.06em]">{s.label}</p>
+                      <p className="text-sm font-semibold">{s.label}</p>
                       {current && <p className="text-[12px] text-muted">{s.hint}</p>}
                     </div>
                     {at && <span className="text-[11px] text-muted">{dateTime(at)}</span>}
@@ -96,7 +97,7 @@ function Inner() {
               {rejected && (
                 <li className="flex items-center gap-4 px-4 py-3.5 text-bad">
                   <span className="grid size-6 shrink-0 place-items-center border border-bad text-[11px]">×</span>
-                  <p className="flex-1 text-[13px] font-medium uppercase tracking-[0.06em]">Rad etildi</p>
+                  <p className="flex-1 text-sm font-semibold">Rad etildi</p>
                   {reached.get("rejected") && <span className="text-[11px]">{dateTime(reached.get("rejected")!)}</span>}
                 </li>
               )}
@@ -105,7 +106,7 @@ function Inner() {
 
           <section>
             <h2 className="label-xs mb-4">Mahsulotlar</h2>
-            <ul className="divide-y divide-line border border-line bg-card">
+            <ul className="divide-y divide-line rounded-2xl border border-line bg-card">
               {o.items.map((it) => (
                 <li key={it.variantId} className="flex items-center gap-4 p-4">
                   {it.image ? (
@@ -135,7 +136,7 @@ function Inner() {
         <aside className="space-y-8">
           <section>
             <h2 className="label-xs mb-4">Yetkazib berish</h2>
-            <dl className="space-y-3 border border-line bg-card p-4 text-[13px]">
+            <dl className="space-y-3 rounded-2xl border border-line bg-card p-4 text-[13px]">
               <Row k="Qabul qiluvchi" v={o.customerName} />
               <Row k="Telefon" v={o.phone} />
               <Row k="Manzil" v={o.addressText} />

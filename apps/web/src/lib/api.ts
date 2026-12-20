@@ -1,6 +1,6 @@
 // API client. Tokens live in localStorage; access tokens are refreshed transparently.
 
-export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
+export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080").replace(/\/+$/, "");
 const BASE = `${API_URL}/api/v1`;
 
 export class ApiError extends Error {
@@ -32,43 +32,50 @@ export function getSession(): Session | null {
 }
 
 export function setSession(t: { accessToken: string; refreshToken: string; expiresIn: number }) {
-  localStorage.setItem(
-    KEY,
-    JSON.stringify({ access: t.accessToken, refresh: t.refreshToken, expiresAt: Date.now() + t.expiresIn * 1000 }),
-  );
+  localStorage.setItem(KEY, JSON.stringify({ access: t.accessToken, refresh: t.refreshToken, expiresAt: Date.now() + t.expiresIn * 1000 }));
   window.dispatchEvent(new Event("auth:change"));
 }
 
-export function clearSession() {
+export function clearSession(notify = true) {
   localStorage.removeItem(KEY);
-  window.dispatchEvent(new Event("auth:change"));
+  if (notify) window.dispatchEvent(new Event("auth:change"));
 }
 
 let refreshing: Promise<Session | null> | null = null;
 
 function refreshSession(): Promise<Session | null> {
   if (refreshing) return refreshing;
-  const s = getSession();
-  if (!s) return Promise.resolve(null);
-  refreshing = (async () => {
+  const requested = getSession();
+  if (!requested) return Promise.resolve(null);
+  async function rotate() {
+    const s = getSession();
+    if (!s || s.refresh !== requested?.refresh) return s;
     try {
       const res = await fetch(`${BASE}/auth/refresh`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ refreshToken: s.refresh }),
       });
+      if (getSession()?.refresh !== s.refresh) return getSession();
       if (!res.ok) {
-        clearSession();
+        if (res.status === 401 || res.status === 403) clearSession();
         return null;
       }
-      setSession(await res.json());
+      const tokens = await res.json();
+      if (getSession()?.refresh !== s.refresh) return getSession();
+      setSession(tokens);
       return getSession();
     } catch {
       return null; // offline: keep the session, try again later
-    } finally {
-      refreshing = null;
     }
-  })();
+  }
+  // The backend rotates refresh tokens once. Another tab may already have renewed this session.
+  async function renew(): Promise<Session | null> {
+    return navigator.locks ? await navigator.locks.request(KEY, rotate) : rotate();
+  }
+  refreshing = renew().finally(() => {
+    refreshing = null;
+  });
   return refreshing;
 }
 
@@ -96,7 +103,8 @@ async function request(path: string, o: Opts): Promise<Response> {
   if (s && s.expiresAt - Date.now() < 30_000) s = (await refreshSession()) ?? s;
   let res = await send(s?.access);
   if (res.status === 401 && s) {
-    const n = await refreshSession();
+    const current = getSession();
+    const n = current?.access !== s.access ? current : await refreshSession();
     if (n) res = await send(n.access);
   }
   if (!res.ok) {
@@ -121,9 +129,9 @@ export async function apiBlob(path: string): Promise<Blob> {
 }
 
 /** Server-side fetch of public data (used by server components). */
-export async function publicGet<T>(path: string, revalidate = 30): Promise<T> {
-  const base = process.env.API_URL ?? API_URL;
-  const res = await fetch(`${base}/api/v1${path}`, { next: { revalidate } });
+export async function publicGet<T>(path: string, revalidate = 0): Promise<T> {
+  const base = (process.env.API_URL || API_URL).replace(/\/+$/, "");
+  const res = await fetch(`${base}/api/v1${path}`, revalidate ? { next: { revalidate } } : { cache: "no-store" });
   if (!res.ok) throw new ApiError(res.status, "error", `API ${res.status}`);
   return res.json();
 }

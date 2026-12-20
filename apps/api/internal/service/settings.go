@@ -24,11 +24,23 @@ type PublicSettings struct {
 	ShopPhone string `json:"shopPhone"`
 }
 
+type CheckoutItem struct {
+	ID          string     `json:"id"`
+	Slug        string     `json:"slug"`
+	Name        string     `json:"name"`
+	Label       string     `json:"label"`
+	Price       int64      `json:"price"`
+	MaxQuantity int        `json:"maxQuantity"`
+	Image       *ImageURLs `json:"image"`
+}
+
 type PaymentInfo struct {
-	CardNumber  string `json:"cardNumber"`
-	CardHolder  string `json:"cardHolder"`
-	PaymentNote string `json:"paymentNote"`
-	ShopPhone   string `json:"shopPhone"`
+	Items       map[string]CheckoutItem `json:"items,omitempty"`
+	MaxQuantity *int                    `json:"maxQuantity,omitempty"`
+	CardNumber  string                  `json:"cardNumber"`
+	CardHolder  string                  `json:"cardHolder"`
+	PaymentNote string                  `json:"paymentNote"`
+	ShopPhone   string                  `json:"shopPhone"`
 }
 
 type SettingsInput struct {
@@ -61,12 +73,30 @@ func (s *Settings) Public(ctx context.Context) (*PublicSettings, error) {
 }
 
 // Payment is shown to logged-in customers on checkout only.
-func (s *Settings) Payment(ctx context.Context) (*PaymentInfo, error) {
+func (s *Settings) Payment(ctx context.Context, ids []string) (*PaymentInfo, error) {
 	v, err := s.all(ctx)
 	if err != nil {
 		return nil, err
 	}
-	return &PaymentInfo{CardNumber: v.CardNumber, CardHolder: v.CardHolder, PaymentNote: v.PaymentNote, ShopPhone: v.ShopPhone}, nil
+	info := &PaymentInfo{CardNumber: v.CardNumber, CardHolder: v.CardHolder, PaymentNote: v.PaymentNote, ShopPhone: v.ShopPhone}
+	if len(ids) > 20 {
+		return nil, apperr.Field("variantId", "Bir buyurtmada 20 tagacha variant bo‘lishi mumkin")
+	}
+	if len(ids) > 0 {
+		rows, err := s.s.d.Store.CheckoutRows(ctx, ids)
+		if err != nil {
+			return nil, err
+		}
+		info.Items = make(map[string]CheckoutItem, len(rows))
+		for _, v := range rows {
+			info.Items[v.ID] = CheckoutItem{ID: v.ID, Slug: v.Slug, Name: v.Name, Label: v.Label, Price: v.Price, MaxQuantity: v.Limit, Image: s.s.imageURLs(v.Image)}
+		}
+		if len(ids) == 1 {
+			limit := info.Items[ids[0]].MaxQuantity
+			info.MaxQuantity = &limit
+		}
+	}
+	return info, nil
 }
 
 func (s *Settings) Update(ctx context.Context, actor *store.User, in SettingsInput) (*SettingsView, error) {
@@ -84,7 +114,12 @@ func (s *Settings) Update(ctx context.Context, actor *store.User, in SettingsInp
 	set("card_number", in.CardNumber)
 	set("card_holder", in.CardHolder)
 	set("payment_note", in.PaymentNote)
-	if c, ok := kv["card_number"]; ok && c != "" && !cardRe.MatchString(c) {
+	if phone := kv["shop_phone"]; phone != "" {
+		if _, valid := normalizePhone(phone); !valid {
+			return nil, apperr.Field("shopPhone", "Telefon raqamini to‘liq kiriting")
+		}
+	}
+	if c, ok := kv["card_number"]; ok && c != "" && (!cardRe.MatchString(c) || len(strings.NewReplacer(" ", "", "-", "").Replace(c)) < 8) {
 		return nil, apperr.Field("cardNumber", "Karta raqami noto'g'ri")
 	}
 	if err := s.s.d.Store.SetSettings(ctx, kv, actor.ID); err != nil {

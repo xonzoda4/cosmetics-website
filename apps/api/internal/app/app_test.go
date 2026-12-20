@@ -52,6 +52,12 @@ func TestTelegramLoginFlow(t *testing.T) {
 	st, r = e.do("GET", "/me", access, nil)
 	require.Equal(t, 200, st)
 	require.EqualValues(t, 5001, num(r, "telegramId"))
+	st, r = e.do("PATCH", "/me", access, J{"phone": "90 123 45 67"})
+	require.Equal(t, 200, st, r)
+	require.Equal(t, "+998901234567", str(r, "phone"))
+	st, r = e.do("PATCH", "/me", access, J{"phone": ""})
+	require.Equal(t, 200, st, r)
+	require.Nil(t, at(r, "phone"))
 
 	// refresh rotates; replaying the old token burns the whole family
 	st, r = e.do("POST", "/auth/refresh", "", J{"refreshToken": refresh})
@@ -274,6 +280,11 @@ func TestProductVariantsReconcile(t *testing.T) {
 
 	// drop both variants from the request and add a new one
 	body := e.productBody(s.category, []string{s.image}, "active", J{"label": "100 ml", "price": 150000, "stock": 9})
+	body["expectedStock"] = J{s.varA: 5, s.varB: 2}
+	st, r = e.do("PUT", "/admin/products/"+s.product, s.admin.token, body)
+	require.Equal(t, 409, st, r)
+	require.Equal(t, "stock_changed", str(r, "error", "code"))
+	body["expectedStock"] = J{s.varA: 4, s.varB: 2}
 	st, r = e.do("PUT", "/admin/products/"+s.product, s.admin.token, body)
 	require.Equal(t, 200, st, r)
 	variants := arr(r, "variants")
@@ -301,6 +312,17 @@ func TestOrderLifecycle(t *testing.T) {
 	st, r = e.do("GET", "/payment-info", s.cust.token, nil)
 	require.Equal(t, 200, st)
 	require.Equal(t, "8600 1234 5678 9012", str(r, "cardNumber"))
+	require.Nil(t, at(r, "maxQuantity"))
+	st, r = e.do("GET", "/payment-info?variantId="+s.varB, s.cust.token, nil)
+	require.Equal(t, 200, st)
+	require.EqualValues(t, 2, num(r, "maxQuantity"))
+	st, r = e.do("GET", "/payment-info?variantId="+s.varA+"&variantId="+s.varB, s.cust.token, nil)
+	require.Equal(t, 200, st, r)
+	require.EqualValues(t, 85000, num(r, "items", s.varA, "price"))
+	require.EqualValues(t, 2, num(r, "items", s.varB, "maxQuantity"))
+	st, r = e.do("GET", "/payment-info?variantId=missing", s.cust.token, nil)
+	require.Equal(t, 200, st)
+	require.EqualValues(t, 0, num(r, "maxQuantity"))
 	st, r = e.do("GET", "/settings/public", "", nil)
 	require.Equal(t, 200, st)
 	require.Equal(t, "+998 90 000 00 00", str(r, "shopPhone"))
@@ -309,6 +331,11 @@ func TestOrderLifecycle(t *testing.T) {
 	// place an order: 2 x 30ml + 1 x 50ml. The total always comes from the database prices.
 	rc := e.receipt(s.cust, 21)
 	body := e.orderBody(rc, item(s.varA, 2), item(s.varB, 1))
+	body["expectedTotal"] = 100
+	st, r = e.do("POST", "/orders", s.cust.token, body)
+	require.Equal(t, 409, st, r)
+	require.Equal(t, "price_changed", str(r, "error", "code"))
+	body["expectedTotal"] = 260000
 	st, r = e.do("POST", "/orders", s.cust.token, body)
 	require.Equal(t, 201, st, r)
 	orderID := str(r, "id")
@@ -408,6 +435,7 @@ func TestOrderLifecycle(t *testing.T) {
 	require.Equal(t, 200, st, r) // owner may act on any admin's order
 	require.Contains(t, e.tg.last(s.cust.tg), "yetkazib berildi")
 	require.Equal(t, "delivered", str(r, "status"))
+	require.EqualValues(t, 260000, num(mustGet(e, "/admin/stats", s.admin.token), "deliveredAmount"))
 	require.Len(t, arr(r, "history"), 4)
 	require.Equal(t, "Telefon qilindi", str(r, "history", 1, "comment"))
 	st, _ = e.do("POST", "/admin/orders/"+orderID+"/status", s.owner.token, J{"to": "rejected", "expectedStatus": "delivered", "rejectReason": "xato"})

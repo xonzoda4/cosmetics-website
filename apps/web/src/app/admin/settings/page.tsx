@@ -37,7 +37,7 @@ export default function SettingsPage() {
       <PageHeader title="Sozlamalar" sub="Do'kon" />
       {!owner && (
         <div className="mb-6">
-          <Alert kind="info">Sozlamalarni faqat do&apos;kon egasi (owner) o&apos;zgartira oladi. Bu yerda ularni ko&apos;rishingiz mumkin.</Alert>
+          <Alert kind="info">Sozlamalarni faqat do&apos;kon egasi o&apos;zgartira oladi. Bu yerda ularni ko&apos;rishingiz mumkin.</Alert>
         </div>
       )}
       {save.error && (
@@ -46,7 +46,7 @@ export default function SettingsPage() {
         </div>
       )}
       <div className="max-w-2xl space-y-6">
-        <Panel title="To'lov ma'lumotlari (mijoz checkout'da ko'radi)">
+        <Panel title="Xaridorga ko‘rsatiladigan to‘lov ma’lumotlari">
           <div className="space-y-4">
             <Field label="Karta raqami" error={save.fields.cardNumber} hint="Mijozlar pulni shu kartaga o'tkazadi. Diqqat bilan tekshiring!">
               <Input value={f.cardNumber} onChange={(e) => set("cardNumber", e.target.value)} disabled={!owner} inputMode="numeric" placeholder="8600 0000 0000 0000" maxLength={32} invalid={!!save.fields.cardNumber} />
@@ -54,17 +54,17 @@ export default function SettingsPage() {
             <Field label="Karta egasi">
               <Input value={f.cardHolder} onChange={(e) => set("cardHolder", e.target.value)} disabled={!owner} placeholder="F. FAMILIYA" maxLength={100} />
             </Field>
-            <Field label="To'lov bo'yicha izoh" hint="Masalan: izohga hech narsa yozish shart emas">
+            <Field label="To'lov bo'yicha izoh" hint="Yetkazish narxi va muddatini ko‘rsating">
               <Textarea rows={2} value={f.paymentNote} onChange={(e) => set("paymentNote", e.target.value)} disabled={!owner} maxLength={500} />
             </Field>
           </div>
         </Panel>
         <Panel title="Do'kon">
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Do'kon nomi">
+            <Field label="Do'kon nomi" hint="Saytning pastki qismidagi nom. Logotip alohida faylda saqlanadi.">
               <Input value={f.shopName} onChange={(e) => set("shopName", e.target.value)} disabled={!owner} maxLength={100} />
             </Field>
-            <Field label="Telefon" hint="Saytning pastki qismida ko'rinadi">
+            <Field label="Telefon" error={save.fields.shopPhone} hint="Saytning pastki qismida ko'rinadi">
               <Input value={f.shopPhone} onChange={(e) => set("shopPhone", e.target.value)} disabled={!owner} inputMode="tel" maxLength={30} />
             </Field>
           </div>

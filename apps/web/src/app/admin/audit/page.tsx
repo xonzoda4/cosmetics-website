@@ -29,12 +29,12 @@ export default function AuditPage() {
   const [page, setPage] = useState(1);
   const { data, error, loading } = useApi<Page<AuditRow>>(user?.role === "owner" ? `/admin/audit?page=${page}&limit=50` : null);
 
-  if (user && user.role !== "owner") return <Alert kind="info">Bu bo&apos;lim faqat do&apos;kon egasi (owner) uchun.</Alert>;
+  if (user && user.role !== "owner") return <Alert kind="info">Bu bo&apos;lim faqat do&apos;kon egasi uchun.</Alert>;
   if (loading && !data) return <PageLoader />;
 
   return (
     <>
-      <PageHeader title="Jurnal" sub="Kim nima qilgani" />
+      <PageHeader title="Jurnal" sub="Amallar tarixi" />
       {error && <Alert>{error}</Alert>}
       {data && data.items.length === 0 && <EmptyState title="Hozircha yozuv yo'q" />}
       {data && data.items.length > 0 && (

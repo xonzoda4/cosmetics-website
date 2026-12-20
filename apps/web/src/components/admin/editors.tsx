@@ -87,14 +87,15 @@ export function MarkdownEditor({ label, value, onChange, rows = 7, hint, error }
 
 // ---------- images ----------
 
-export function ImagesEditor({ images, onChange, error }: { images: AdminImage[]; onChange: (v: AdminImage[]) => void; error?: string }) {
+export function ImagesEditor({ images, onChange, error, onBusy }: { onBusy:(busy:boolean)=>void; images: AdminImage[]; onChange: (v: AdminImage[]) => void; error?: string }) {
   const toast = useToast();
   const [busy, setBusy] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   const MAX = 8;
 
   async function upload(files: FileList | null) {
-    if (!files) return;
+    if (!files || busy) return;
+    onBusy(true);
     let list = [...images];
     for (const f of Array.from(files).slice(0, MAX - images.length)) {
       setBusy((b) => b + 1);
@@ -113,6 +114,7 @@ export function ImagesEditor({ images, onChange, error }: { images: AdminImage[]
         if (input.current) input.current.value = "";
       }
     }
+    onBusy(false);
   }
   const move = (i: number, d: number) => {
     const j = i + d;
@@ -124,7 +126,7 @@ export function ImagesEditor({ images, onChange, error }: { images: AdminImage[]
 
   return (
     <div>
-      <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
+      <fieldset disabled={!!busy} className="grid grid-cols-3 gap-3 sm:grid-cols-4">
         {images.map((im, i) => (
           <div key={im.id} className="group relative">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -151,7 +153,7 @@ export function ImagesEditor({ images, onChange, error }: { images: AdminImage[]
             <ImagePlus className="size-5" /> Qo&apos;shish
           </button>
         )}
-      </div>
+      </fieldset>
       <input ref={input} type="file" accept="image/*" multiple className="sr-only" onChange={(e) => void upload(e.target.files)} />
       <p className="mt-2 text-[12px] text-muted">Kamida 300×300 px. Birinchi rasm asosiy. {MAX} tagacha.</p>
       {error && <p className="mt-1 text-[12px] text-bad">{error}</p>}

@@ -58,10 +58,18 @@ func (n *Notifier) adminText(ctx context.Context, o *store.Order, items []store.
 	fmt.Fprintf(&b, "🆕 <b>Yangi buyurtma #%d</b>\n\n", o.Number)
 	fmt.Fprintf(&b, "👤 %s\n📞 %s\n💰 <b>%s so'm</b>\n", esc(o.CustomerName), esc(o.Phone), formatMoney(o.TotalAmount))
 	b.WriteString("\n📦 Mahsulotlar:\n")
-	for _, it := range items {
+	for i, it := range items {
+		// Leave space for delivery details and the claim button on unusually large orders.
+		if i == 10 {
+			fmt.Fprintf(&b, " • Yana %d ta mahsulot. To‘liq ro‘yxat admin panelida.\n", len(items)-i)
+			break
+		}
 		name := it.ProductName
 		if it.VariantLabel != "" {
 			name += " (" + it.VariantLabel + ")"
+		}
+		if r := []rune(name); len(r) > 100 {
+			name = string(r[:100]) + "…"
 		}
 		fmt.Fprintf(&b, " • %s × %d\n", esc(name), it.Quantity)
 	}

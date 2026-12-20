@@ -71,6 +71,9 @@ func Reset(ctx context.Context, url string) error {
 	if err != nil {
 		return err
 	}
+	if !strings.HasSuffix(cfg.ConnConfig.Database, "_test") {
+		return fmt.Errorf("reset requires a database name ending in _test")
+	}
 	sqlDB := stdlib.OpenDB(*cfg.ConnConfig)
 	defer sqlDB.Close()
 	_, err = sqlDB.ExecContext(ctx, `DROP SCHEMA public CASCADE; CREATE SCHEMA public;`)

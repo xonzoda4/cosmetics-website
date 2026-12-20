@@ -87,15 +87,15 @@ export default function CategoriesPage() {
         <div className="border border-line bg-card">
           <ul className="divide-y divide-line">
             {data.items.map((c) => (
-              <li key={c.id} className="flex items-center gap-4 px-4 py-3">
+              <li key={c.id} className="flex flex-wrap items-center gap-2 px-3 py-3 sm:gap-4">
                 {c.image ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={c.image.thumb} alt="" className="size-12 border border-line object-cover" />
+                  <img src={c.image.thumb} alt="" className="size-12 rounded-lg border border-line object-cover" />
                 ) : (
                   <div className="size-12 border border-dashed border-line" />
                 )}
-                <button className="min-w-0 flex-1 text-left" onClick={() => { act.setError(null); setDraft({ id: c.id, name: c.name, position: String(c.position), isActive: c.isActive, imageId: c.imageId, image: c.image }); }}>
-                  <p className="truncate text-[13px] font-medium uppercase tracking-[0.04em]">{c.name}</p>
+                <button className="min-w-24 flex-1 text-left" onClick={() => { act.setError(null); setDraft({ id: c.id, name: c.name, position: String(c.position), isActive: c.isActive, imageId: c.imageId, image: c.image }); }}>
+                  <p className="truncate text-sm font-semibold">{c.name}</p>
                   <p className="text-[12px] text-muted">
                     /{c.slug} · {c.productCount} ta faol mahsulot
                   </p>
@@ -112,7 +112,7 @@ export default function CategoriesPage() {
         !error && <EmptyState title="Kategoriya yo'q">Mahsulot qo&apos;shishdan oldin kamida bitta kategoriya yarating.</EmptyState>
       )}
 
-      <Modal open={!!draft} onClose={() => setDraft(null)} title={draft?.id ? "Kategoriyani tahrirlash" : "Yangi kategoriya"}>
+      <Modal open={!!draft} onClose={() => {if (!uploading && !act.busy) setDraft(null)}} title={draft?.id ? "Kategoriyani tahrirlash" : "Yangi kategoriya"}>
         {draft && (
           <div className="space-y-4">
             <Field label="Nomi" required error={act.fields.name}>
@@ -147,10 +147,10 @@ export default function CategoriesPage() {
             </div>
             {act.error && <Alert>{act.error}</Alert>}
             <div className="flex justify-end gap-2 pt-2">
-              <Button variant="ghost" onClick={() => setDraft(null)}>
+              <Button variant="ghost" disabled={uploading || act.busy} onClick={() => setDraft(null)}>
                 Bekor qilish
               </Button>
-              <Button loading={act.busy} onClick={() => void save()}>
+              <Button disabled={uploading} loading={act.busy} onClick={() => void save()}>
                 Saqlash
               </Button>
             </div>

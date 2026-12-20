@@ -13,15 +13,15 @@ export { cx };
 // ---------- buttons ----------
 
 const base =
-  "inline-flex items-center justify-center gap-2 font-medium uppercase tracking-[0.08em] text-[12px] transition-colors disabled:opacity-50 select-none whitespace-nowrap";
+  "btn inline-flex max-w-full rounded-full items-center justify-center gap-2 font-medium text-[14px] transition-colors disabled:opacity-50 select-none whitespace-nowrap";
 const variants = {
-  primary: "bg-ink text-paper border border-ink hover:bg-black",
-  secondary: "bg-transparent text-ink border border-ink hover:bg-ink hover:text-paper",
+  primary: "bg-accent text-white border border-accent hover:bg-[#74313b]",
+  secondary: "bg-transparent text-accent border border-accent/50 hover:border-accent hover:bg-accent-soft",
   accent: "bg-accent text-white border border-accent hover:brightness-95",
   ghost: "text-ink border border-transparent hover:bg-ink/5",
   danger: "text-bad border border-bad hover:bg-bad hover:text-white",
 };
-const sizes = { sm: "h-9 px-3", md: "h-11 px-5", lg: "h-12 px-7" };
+const sizes = { sm: "h-9 px-3 text-[13px]", md: "h-11 px-5", lg: "h-12 px-6" };
 
 type BtnProps = { variant?: keyof typeof variants; size?: keyof typeof sizes; loading?: boolean };
 
@@ -49,7 +49,7 @@ export function Spinner({ className }: { className?: string }) {
 // ---------- forms ----------
 
 export const inputCls =
-  "w-full bg-card border border-line px-3 h-11 text-[14px] placeholder:text-muted/70 outline-none transition-colors focus:border-ink disabled:bg-paper disabled:text-muted aria-[invalid=true]:border-bad";
+  "w-full min-w-0 rounded-lg bg-card border border-line px-3 h-11 text-[14px] placeholder:text-muted/70 outline-none transition-colors focus:border-ink disabled:bg-paper disabled:text-muted aria-[invalid=true]:border-bad";
 
 export function Field({ label, error, hint, required, children, className }: { label: string; error?: string; hint?: string; required?: boolean; children: ReactNode; className?: string }) {
   return (
@@ -82,7 +82,7 @@ export function Select({ className, invalid, ...p }: SelectHTMLAttributes<HTMLSe
 export function StatusBadge({ status }: { status: OrderStatus }) {
   const s = STATUS[status];
   return (
-    <span className={cx("inline-flex items-center gap-1.5 text-[12px] font-medium uppercase tracking-[0.08em]", s.tone)}>
+    <span className={cx("inline-flex items-center gap-1.5 text-[12px] font-semibold", s.tone)}>
       <span className="size-2 rounded-full bg-current" aria-hidden />
       {s.label}
     </span>
@@ -90,14 +90,14 @@ export function StatusBadge({ status }: { status: OrderStatus }) {
 }
 
 export function Tag({ children, tone = "ink" }: { children: ReactNode; tone?: "ink" | "accent" | "muted" }) {
-  const t = { ink: "bg-ink text-paper", accent: "bg-accent text-white", muted: "border border-line text-muted" }[tone];
-  return <span className={cx("inline-block px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.12em]", t)}>{children}</span>;
+  const t = { ink: "bg-ink text-paper", accent: "bg-accent text-white", muted: "bg-card text-muted" }[tone];
+  return <span className={cx("inline-block rounded-full px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.12em]", t)}>{children}</span>;
 }
 
 export function Alert({ kind = "error", children }: { kind?: "error" | "info" | "warn" | "ok"; children: ReactNode }) {
   const c = { error: "border-bad text-bad bg-bad/5", info: "border-info text-info bg-info/5", warn: "border-warn text-warn bg-warn/5", ok: "border-ok text-ok bg-ok/5" }[kind];
   return (
-    <div role={kind === "error" ? "alert" : "status"} className={cx("border px-3 py-2.5 text-[13px] leading-snug", c)}>
+    <div role={kind === "error" ? "alert" : "status"} className={cx("rounded-xl border px-4 py-3 text-sm leading-relaxed", c)}>
       {children}
     </div>
   );
@@ -105,7 +105,7 @@ export function Alert({ kind = "error", children }: { kind?: "error" | "info" | 
 
 export function EmptyState({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div className="border border-dashed border-line px-6 py-14 text-center">
+    <div className="rounded-2xl border border-dashed border-line bg-card px-6 py-14 text-center">
       <p className="text-[13px] font-medium uppercase tracking-[0.1em]">{title}</p>
       {children && <div className="mx-auto mt-2 max-w-sm text-[13px] text-muted">{children}</div>}
     </div>
@@ -139,8 +139,8 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/50 p-0 sm:items-center sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-modal="true" aria-label={title} className={cx("max-h-[92vh] w-full overflow-auto bg-card shadow-2xl", wide ? "sm:max-w-3xl" : "sm:max-w-md")}>
-        <div className="sticky top-0 flex items-center justify-between border-b border-line bg-card px-5 py-3">
+      <div role="dialog" aria-modal="true" aria-label={title} className={cx("max-h-[92vh] w-full overflow-auto rounded-t-2xl sm:rounded-2xl bg-card shadow-2xl", wide ? "sm:max-w-3xl" : "sm:max-w-md")}>
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-card px-5 py-3">
           <h2 className="text-[12px] font-semibold uppercase tracking-[0.12em]">{title}</h2>
           <button onClick={onClose} aria-label="Yopish" className="-mr-2 p-2 text-muted hover:text-ink">
             <X className="size-4" />
@@ -191,9 +191,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastCtx.Provider value={push}>
       {children}
-      <div className="pointer-events-none fixed inset-x-0 bottom-4 z-[60] flex flex-col items-center gap-2 px-4" aria-live="polite">
+      <div className="pointer-events-none fixed inset-x-0 bottom-5 z-[60] flex flex-col items-center gap-2 px-4" aria-live="polite">
         {items.map((t) => (
-          <div key={t.id} className={cx("pointer-events-auto flex max-w-md items-center gap-2 px-4 py-2.5 text-[13px] text-white shadow-lg", t.kind === "ok" ? "bg-ink" : "bg-bad")}>
+          <div key={t.id} className={cx("pointer-events-auto flex rounded-2xl max-w-md items-center gap-2 px-4 py-2.5 text-[13px] text-white shadow-lg", t.kind === "ok" ? "bg-ink" : "bg-bad")}>
             {t.kind === "ok" && <Check className="size-4 shrink-0" />}
             {t.text}
           </div>

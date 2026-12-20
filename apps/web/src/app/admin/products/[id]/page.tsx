@@ -52,12 +52,15 @@ export default function ProductEditPage() {
   const product = useApi<AdminProduct>(isNew ? null : `/admin/products/${id}`);
   const save = useAction();
   const [f, setF] = useState<Form>(empty);
+  const [uploading,setUploading] = useState(false);
+  const [expectedStock, setExpectedStock] = useState<Record<string,number>>();
   const [slug, setSlug] = useState("");
   const [localErr, setLocalErr] = useState<Record<string, string>>({});
 
   useEffect(() => {
     if (product.data) {
       setF(fromProduct(product.data));
+      setExpectedStock(Object.fromEntries(product.data.variants.map(v=>[v.id,v.stock])));
       setSlug(product.data.slug);
     }
   }, [product.data]);
@@ -77,6 +80,7 @@ export default function ProductEditPage() {
       return;
     }
     const body = {
+      expectedStock,
       categoryId: f.categoryId,
       name: f.name.trim(),
       brand: f.brand.trim(),
@@ -91,9 +95,11 @@ export default function ProductEditPage() {
       variants: f.variants.map((v) => ({ id: v.id || undefined, label: v.label, sku: v.sku, price: Number(v.price) || 0, oldPrice: v.oldPrice ? Number(v.oldPrice) : null, stock: Number(v.stock) || 0, imageId: v.imageId, isActive: v.isActive })),
     };
     const p = await save.run(() => api<AdminProduct>(isNew ? "/admin/products" : `/admin/products/${id}`, { method: isNew ? "POST" : "PUT", body }));
+    if (!p) window.scrollTo({top:0,behavior:"smooth"});
     if (p) {
       toast(isNew ? "Mahsulot yaratildi" : "Saqlandi");
       setF(fromProduct(p));
+      setExpectedStock(Object.fromEntries(p.variants.map(v=>[v.id,v.stock])));
       setSlug(p.slug);
       if (isNew) router.replace(`/admin/products/${p.id}`);
     }
@@ -130,7 +136,7 @@ export default function ProductEditPage() {
         </div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-6">
           <Panel title="Asosiy">
             <div className="space-y-4">
@@ -144,7 +150,7 @@ export default function ProductEditPage() {
           </Panel>
 
           <Panel title="Rasmlar">
-            <ImagesEditor images={f.images} onChange={(v) => setF((s) => ({ ...s, images: v, variants: s.variants.map((x) => (x.imageId && !v.some((im) => im.id === x.imageId) ? { ...x, imageId: "" } : x)) }))} error={err("imageIds")} />
+            <ImagesEditor onBusy={setUploading} images={f.images} onChange={(v) => setF((s) => ({ ...s, images: v, variants: s.variants.map((x) => (x.imageId && !v.some((im) => im.id === x.imageId) ? { ...x, imageId: "" } : x)) }))} error={err("imageIds")} />
           </Panel>
 
           <Panel title="Narx, variantlar va qoldiq">
@@ -152,7 +158,7 @@ export default function ProductEditPage() {
           </Panel>
         </div>
 
-        <aside className="space-y-6 lg:sticky lg:top-6 lg:self-start">
+        <aside className="space-y-6 xl:sticky xl:top-6 xl:self-start">
           <Panel title="Nashr">
             <div className="space-y-4">
               <Field label="Holat">
@@ -182,7 +188,7 @@ export default function ProductEditPage() {
                   </label>
                 ))}
               </div>
-              <Button size="lg" className="w-full" loading={save.busy} onClick={() => void submit()}>
+              <Button size="lg" className="w-full" disabled={uploading} loading={save.busy} onClick={() => void submit()}>
                 {isNew ? "Yaratish" : "Saqlash"}
               </Button>
             </div>

@@ -1,18 +1,18 @@
 @import "tailwindcss";
 
 @theme {
-  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-serif: "Cormorant Garamond Variable", Georgia, serif;
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 
-  --color-paper: #f6f3ee;
-  --color-card: #fffdfa;
-  --color-ink: #171512;
-  --color-muted: #6b655c;
-  --color-line: #e3ddd2;
-  --color-accent: #a8554b;
-  --color-accent-soft: #f3e3df;
+  --color-paper: #fffcf9;
+  --color-card: #ffffff;
+  --color-ink: #322426;
+  --color-muted: #716160;
+  --color-line: #e9ded8;
+  --color-accent: #913d4a;
+  --color-accent-soft: #f8eae6;
   --color-ok: #2f6b4f;
-  --color-warn: #9a6a12;
+  --color-warn: #80500c;
   --color-bad: #a33a30;
   --color-info: #3a5a8c;
   --color-violet: #6b4a8c;
@@ -24,7 +24,7 @@
     -webkit-text-size-adjust: 100%;
   }
   body {
-    font-family: var(--font-mono);
+    font-family: var(--font-sans);
     color: var(--color-ink);
     background: var(--color-paper);
     -webkit-font-smoothing: antialiased;
@@ -86,7 +86,7 @@
 .prose-sans h1,
 .prose-sans h2,
 .prose-sans h3 {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -118,4 +118,28 @@
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--color-muted);
+}
+
+@layer components {
+  .nav-icon {
+    @apply inline-flex size-9 items-center justify-center rounded-full transition-colors hover:bg-accent-soft hover:text-accent sm:size-10;
+  }
+  .nav-icon svg { width: 21px; height: 21px; stroke-width: 1.65; }
+  .menu-row { @apply block rounded-xl px-3 py-2.5 text-sm hover:bg-accent-soft; }
+  .shop-title { @apply font-serif text-[36px] leading-[1.1] font-semibold tracking-tight sm:text-5xl; }
+  .shop, .admin-area { overflow-wrap: anywhere; }
+  footer a:hover { color: var(--color-accent); }
+  .shop input, .shop textarea { scroll-margin-top: 110px; }
+  .admin-area { --color-paper: #f9f6f4; }
+  .admin-area .label-xs { font-weight: 550; font-size: 11px; letter-spacing: 0.065em; }
+  .admin-area :is(section,div).border.bg-card { border-radius: 14px; }
+  .admin-area :is(button,a).btn { border-radius: 9px; }
+  .admin-area li:first-child > a { border-top-left-radius: inherit; border-top-right-radius: inherit; }
+  .admin-area button, .admin-area a { overflow-wrap: normal; }
+  @media (max-width: 639px) {
+    input:not([type=checkbox]), textarea, select { font-size: 16px !important; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; }
+  }
 }

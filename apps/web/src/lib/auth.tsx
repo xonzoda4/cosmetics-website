@@ -35,7 +35,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     void reload();
-    const on = () => void reload();
+    const on = (e: Event) => {
+      if (!(e instanceof StorageEvent) || !e.key || e.key === "cosmetics.session") void reload();
+    };
     window.addEventListener("auth:change", on);
     window.addEventListener("storage", on);
     return () => {
@@ -46,8 +48,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     const s = getSession();
-    if (s) await api("/auth/logout", { body: { refreshToken: s.refresh }, anonymous: true }).catch(() => {});
-    clearSession();
+    if (s) await api("/auth/logout", { body: { refreshToken: s.refresh }, signal: AbortSignal.timeout(5000), anonymous: true }).catch(() => {});
+    // Leave the protected page before its sign-in guard can redirect the user back.
+    clearSession(false);
+    window.location.replace("/");
   }, []);
 
   const value = useMemo(

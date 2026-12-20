@@ -24,7 +24,7 @@ export default function AdminsPage() {
   const [remove, setRemove] = useState<StaffUser | null>(null);
   const act = useAction();
 
-  if (user && user.role !== "owner") return <Alert kind="info">Bu bo&apos;lim faqat do&apos;kon egasi (owner) uchun.</Alert>;
+  if (user && user.role !== "owner") return <Alert kind="info">Bu bo&apos;lim faqat do&apos;kon egasi uchun.</Alert>;
   if (loading && !data) return <PageLoader />;
 
   const createInvite = async () => {
@@ -74,7 +74,7 @@ export default function AdminsPage() {
                   {a.lastLoginAt ? `oxirgi kirish ${dateTime(a.lastLoginAt)}` : "hali kirmagan"}
                 </p>
               </div>
-              <Tag tone={a.role === "owner" ? "accent" : "ink"}>{a.role === "owner" ? "Owner" : "Admin"}</Tag>
+              <Tag tone={a.role === "owner" ? "accent" : "ink"}>{a.role === "owner" ? "Do‘kon egasi" : "Admin"}</Tag>
               {!a.isActive && <Tag tone="muted">Bloklangan</Tag>}
               {a.role === "admin" && (
                 <div className="flex gap-1">
@@ -98,7 +98,10 @@ export default function AdminsPage() {
             <p className="text-[13px]">Bu havolani yangi adminga yuboring. U Telegram&apos;da ochib «Start» bosadi.</p>
             <div className="break-all border border-ink bg-paper p-3 text-[13px]">{invite.deepLink}</div>
             <p className="text-[12px] text-muted">Amal qilish muddati: {dateTime(invite.expiresAt)} gacha. Faqat bir marta ishlatiladi.</p>
-            <Button className="w-full" onClick={() => navigator.clipboard?.writeText(invite.deepLink).then(() => toast("Havola nusxalandi"))}>
+            <Button className="w-full" onClick={async () => {
+  try {await navigator.clipboard.writeText(invite.deepLink);toast("Havola nusxalandi");}
+  catch {toast("Havolani qo‘lda nusxalang","error");}
+}}>
               <Copy className="size-4" /> Havolani nusxalash
             </Button>
           </div>

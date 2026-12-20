@@ -44,8 +44,8 @@ Money is an integer in so'm. Timestamps are RFC 3339 (UTC).
 
 | | |
 |---|---|
-| `GET /me`, `PATCH /me` | profile; `{phone?, notificationsEnabled?}` |
-| `GET /payment-info` | `{cardNumber, cardHolder, paymentNote, shopPhone}`: show on checkout |
+| `GET /me`, `PATCH /me` | Profile with optional `phone` and `notificationsEnabled`. An empty phone clears the saved number. |
+| `GET /payment-info?variantId=…&variantId=…` | Returns `cardNumber`, `cardHolder`, `paymentNote` and `shopPhone`. Pass up to 20 variant IDs. The optional `items` map is keyed by ID and contains `{id, slug, name, label, image, price, maxQuantity}`. Missing entries and zero limits are unavailable. A single selection also returns top-level `maxQuantity`. Limits are capped at 10. Checking availability does not reserve stock. |
 | `POST /uploads/receipt` | multipart field `file` (JPG/PNG/WebP, ≤10 MB, ≥200 px) → `{id}` |
 | `POST /orders` | see below → order |
 | `GET /orders`, `GET /orders/{id}` | own orders with `timeline` |
@@ -55,6 +55,7 @@ Money is an integer in so'm. Timestamps are RFC 3339 (UTC).
 POST /orders
 {
   "items": [{ "variantId": "…", "quantity": 2 }],
+  "expectedTotal": 370000,
   "customerName": "Ali Valiyev",
   "phone": "+998 90 123 45 67",
   "addressText": "Toshkent, Chilonzor 5-kvartal",
@@ -64,13 +65,13 @@ POST /orders
 }
 ```
 
-The server computes prices and the total, reserves stock and returns the order (`status: "waiting"`). Name, phone, address, coordinates and receipt are all required. A receipt can be used for one order only.
+The server computes prices and the total, reserves stock and returns the order (`status: "waiting"`). Name, phone, address, coordinates and receipt are all required. A receipt can be used for one order only. Send the displayed sum as `expectedTotal` to reject a changed total with HTTP 409 `price_changed` before stock is adjusted.
 
 ## Admin (role `admin` or `owner`)
 
 | | |
 |---|---|
-| `GET /admin/stats` | `{counts: {waiting, confirmed, shipping, delivered, rejected}, unassigned}` (poll for the notification badge) |
+| `GET /admin/stats` | `{counts: {waiting, confirmed, shipping, delivered, rejected}, unassigned, deliveredAmount}` (all-time sum of delivered orders in so‘m) |
 | `GET /admin/orders` | `?status=&assigned=me\|none&q=<number or phone or name>` |
 | `GET /admin/orders/{id}` | full view: customer, receipt id (`/files/receipts/{receiptFileId}`), `assignedAdmin`, `receiptDuplicate`, `history`, `notes` |
 | `POST /admin/orders/{id}/claim` | "Men olaman"; owner may send `{force: true}` to reassign |
@@ -82,7 +83,7 @@ The server computes prices and the total, reserves stock and returns the order (
 | `GET /admin/settings` | shop and payment settings |
 
 Product body (create/update): `{categoryId, name, brand, description, ingredients, howToUse, optionLabel, status: draft|active|archived, isNew, isFeatured, imageIds: [≤8 uploaded image ids; first = main], variants: [{id?, label, sku, price, oldPrice?, stock, imageId?, isActive}]}`.
-Send existing variant `id`s to update them; variants left out are removed (or deactivated if orders reference them). With more than one variant every `label` is required and unique. `active` products need at least one image and one active variant.
+On update, pass `expectedStock` as a map of **all** existing variant IDs to their original quantities. A stale map returns HTTP 409 `stock_changed`. Reload before editing again. Send existing variant IDs to update them. Omitted variants are removed or deactivated if orders reference them. With more than one variant every label is required and unique. Active products need at least one image and one active variant.
 
 ### Owner only
 

@@ -18,7 +18,7 @@ function Inner() {
   return (
     <div className="py-10">
       <p className="label-xs">Profil</p>
-      <h1 className="mt-2 text-[26px] font-semibold uppercase tracking-[0.04em]">Buyurtmalarim</h1>
+      <h1 className="shop-title mt-2">Buyurtmalarim</h1>
       <div className="mt-8">
         {error && <Alert>{error}</Alert>}
         {data && data.items.length === 0 && (
@@ -30,7 +30,7 @@ function Inner() {
           </EmptyState>
         )}
         {data && data.items.length > 0 && (
-          <ul className="divide-y divide-line border border-line bg-card">
+          <ul className="divide-y divide-line rounded-2xl border border-line bg-card">
             {data.items.map((o) => (
               <li key={o.id}>
                 <Link href={`/orders/${o.id}`} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 p-4 hover:bg-ink/[0.03] sm:p-5">
@@ -41,7 +41,7 @@ function Inner() {
                     </p>
                     <p className="mt-1 text-[11px] text-muted">{dateTime(o.createdAt)}</p>
                   </div>
-                  <div className="flex items-center gap-6">
+                  <div className="flex flex-wrap items-center gap-3">
                     <StatusBadge status={o.status} />
                     <span className="min-w-28 text-right text-[14px] font-semibold">{money(o.totalAmount)}</span>
                   </div>

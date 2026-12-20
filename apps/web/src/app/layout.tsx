@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import "@fontsource/ibm-plex-mono/400.css";
-import "@fontsource/ibm-plex-mono/500.css";
-import "@fontsource/ibm-plex-mono/600.css";
+import "@fontsource-variable/cormorant-garamond";
+import "@fontsource-variable/cormorant-garamond/wght-italic.css";
 import "@fontsource-variable/inter";
 import "./globals.css";
 import { AuthProvider } from "@/lib/auth";
@@ -13,7 +12,7 @@ export const metadata: Metadata = {
   description: "Teri, soch va makiyaj uchun sifatli kosmetika. Telegram orqali tez va oson buyurtma bering.",
 };
 
-export const viewport: Viewport = { themeColor: "#f6f3ee", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#fffcf9", width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

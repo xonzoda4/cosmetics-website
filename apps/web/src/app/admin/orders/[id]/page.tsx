@@ -224,7 +224,10 @@ export default function AdminOrderPage() {
                   <a href={`tel:${tel}`} className="inline-flex items-center gap-1.5 font-medium underline underline-offset-4 hover:text-accent">
                     <Phone className="size-3.5" /> {o.phone}
                   </a>
-                  <button onClick={() => navigator.clipboard?.writeText(o.phone).then(() => toast("Nusxalandi"))} aria-label="Raqamni nusxalash" className="p-1 text-muted hover:text-ink">
+                  <button onClick={async () => {
+  try {await navigator.clipboard.writeText(o.phone);toast("Nusxalandi");}
+  catch {toast("Raqamni qo‘lda nusxalang","error");}
+}} aria-label="Raqamni nusxalash" className="p-1 text-muted hover:text-ink">
                     <Copy className="size-3.5" />
                   </button>
                 </span>

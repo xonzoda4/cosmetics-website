@@ -43,6 +43,7 @@ type OrderItemInput struct {
 }
 
 type CreateOrderInput struct {
+	ExpectedTotal *int64           `json:"expectedTotal" validate:"omitempty,gt=0"`
 	Items         []OrderItemInput `json:"items" validate:"required,min=1,max=20,dive"`
 	CustomerName  string           `json:"customerName" validate:"required,min=2,max=100"`
 	Phone         string           `json:"phone" validate:"required,max=30"`
@@ -142,8 +143,9 @@ type OrderSummary struct {
 }
 
 type Stats struct {
-	Counts     map[string]int `json:"counts"`
-	Unassigned int            `json:"unassigned"`
+	DeliveredAmount int64          `json:"deliveredAmount"`
+	Counts          map[string]int `json:"counts"`
+	Unassigned      int            `json:"unassigned"`
 }
 
 func staffRef(id *string, name string) *StaffRef {
@@ -324,6 +326,9 @@ func (o *Orders) Create(ctx context.Context, user *store.User, in CreateOrderInp
 			}
 			total += v.Price * int64(qty[v.ID])
 		}
+		if in.ExpectedTotal != nil && total != *in.ExpectedTotal {
+			return apperr.Conflict("price_changed", "Narx o‘zgardi. To‘lov qilgan bo‘lsangiz, qayta pul o‘tkazmang. Do‘kon bilan bog‘laning.")
+		}
 		ord := &store.Order{UserID: user.ID, CustomerName: name, Phone: phone, AddressText: addr, Lat: *in.Lat, Lng: *in.Lng,
 			CustomerComment: strings.TrimSpace(in.Comment), TotalAmount: total, ReceiptFileID: file.ID,
 			ReceiptDuplicateOf: dupOf, ReceiptDuplicateKind: dupKind}
@@ -417,11 +422,11 @@ func (o *Orders) AdminGet(ctx context.Context, id string) (*AdminOrderView, erro
 }
 
 func (o *Orders) Stats(ctx context.Context) (*Stats, error) {
-	counts, un, err := o.s.d.Store.OrderStats(ctx)
+	counts, un, amount, err := o.s.d.Store.OrderStats(ctx)
 	if err != nil {
 		return nil, err
 	}
-	return &Stats{Counts: counts, Unassigned: un}, nil
+	return &Stats{Counts: counts, Unassigned: un, DeliveredAmount: amount}, nil
 }
 
 func (o *Orders) staffName(ctx context.Context, id string) string {

@@ -3,7 +3,7 @@
 Telegram orqali kirish, mahsulot tanlash, **chek rasmini yuklab** buyurtma berish va admin tomonidan tekshirib yuborish.
 To'lov tizimi yo'q: mijoz kartaga pul o'tkazadi va chekni yuklaydi, admin tekshiradi.
 
-**Holat:** backend (API + Telegram bot), mijoz sayti va admin panel tayyor.
+Ishga tushirishdan oldin [do‘kon egasi uchun yo‘riqnoma va qabul tekshiruvi](docs/TOPSHIRISH.md) bilan tanishing.
 
 ```
 apps/api     Go backend (chi + pgx + Telegram bot), web va mobile uchun bitta API
@@ -26,7 +26,7 @@ make run                      # http://localhost:8080  (GET /api/v1/health)
 make test                     # TEST_DATABASE_URL nomida "_test" bo'lgan bazani talab qiladi
 ```
 
-Testlar `cosmetics_test` bazasini **to'liq tozalaydi**, shuning uchun nomida `_test` bo'lmagan bazaga ulanishni rad etadi.
+Testlar `cosmetics_test` bazasini **to'liq tozalaydi**. Faqat alohida sinov bazasidan foydalaning. Uning nomi `_test` bilan tugashi kerak.
 
 ### Web (Next.js)
 
@@ -48,6 +48,31 @@ localStorage.setItem("cosmetics.session", JSON.stringify({ access: "<accessToken
 ```
 
 Keyin sahifani yangilang: shu foydalanuvchi sifatida kirgan bo'lasiz. `devtoken` production'da ishlamaydi.
+
+### Windows PowerShell
+
+PostgreSQL bazasi va ikkala ilovaning muhit fayllari sozlangach, ikkita terminalda loyiha ildizidan ishga tushiring.
+
+```powershell
+# Birinchi terminal
+Set-Location apps/api
+go run ./cmd/migrate
+go run ./cmd/server
+```
+
+```powershell
+# Ikkinchi terminal
+Set-Location apps/web
+pnpm install --frozen-lockfile
+pnpm build
+pnpm start
+```
+
+Sayt `http://localhost:3000`, boshqaruv paneli `http://localhost:3000/admin`. Lokal sinov uchun `BOT_MODE=off` va alohida baza ishlating. Sinov katalogini yaratish uchun faqat bo‘sh lokal bazada `apps/api` ichidan bir marta `go run ./cmd/seed` buyrug‘ini bajaring. Sakkizta mahsulot va to‘rtta kategoriya namuna sifatida yaratiladi. Karta ma’lumotlari avtomatik kiritilmaydi.
+
+### Dizayn va rasmlar
+
+Asosiy vektor logotip `apps/web/public/cosmetics.svg`, sayt belgisi `apps/web/src/app/icon.svg`. Banner, kirish sahifasidagi gul va sinov katalogi rasmlari sun’iy intellekt yordamida tayyorlangan. Mahsulotlarning haqiqiy rasmlari admin panelidan yuklanadi.
 
 ## Telegram bot
 

@@ -190,7 +190,7 @@ func (c *Client) GetUpdates(ctx context.Context, offset int64, timeoutSec int) (
 
 func (c *Client) SetWebhook(ctx context.Context, url, secret string) error {
 	return c.call(ctx, 15*time.Second, "setWebhook", map[string]any{
-		"url": url, "secret_token": secret, "allowed_updates": []string{"message", "callback_query"}, "drop_pending_updates": true,
+		"url": url, "secret_token": secret, "allowed_updates": []string{"message", "callback_query"}, "drop_pending_updates": false,
 	}, nil)
 }
 

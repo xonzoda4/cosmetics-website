@@ -70,24 +70,25 @@ function Inner() {
             <ul className="divide-y divide-line">
               {data.items.map((p) => (
                 <li key={p.id}>
-                  <Link href={`/admin/products/${p.id}`} className="flex items-center gap-4 px-4 py-3 hover:bg-ink/[0.03]">
+                  <Link href={`/admin/products/${p.id}`} className="flex items-center gap-2 px-3 py-3 sm:gap-4 hover:bg-ink/[0.03]">
                     {p.image ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={p.image.thumb} alt="" className="size-14 shrink-0 border border-line object-cover" />
+                      <img src={p.image.thumb} alt="" className="size-14 shrink-0 rounded-xl border border-line object-cover" />
                     ) : (
                       <div className="size-14 shrink-0 border border-dashed border-line" />
                     )}
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-[13px] font-medium uppercase tracking-[0.04em]">{p.name}</p>
+                      <p className="truncate text-sm font-semibold">{p.name}</p>
                       <p className="truncate text-[12px] text-muted">
                         {[p.brand, p.category.name, p.variantCount > 1 ? `${p.variantCount} variant` : ""].filter(Boolean).join(" · ")}
                       </p>
+                      <p className="text-xs sm:hidden">{num(p.priceFrom)} so‘m · {p.stockTotal} dona</p>
                     </div>
                     <div className="hidden w-28 text-right sm:block">
                       <p className="text-[13px] font-medium">{num(p.priceFrom)}</p>
                       <p className={cx("text-[12px]", p.stockTotal === 0 ? "text-bad" : "text-muted")}>{p.stockTotal === 0 ? "Qoldiq yo'q" : `${p.stockTotal} dona`}</p>
                     </div>
-                    <span className={cx("w-24 text-right text-[11px] font-medium uppercase tracking-[0.1em]", PRODUCT_STATUS[p.status].tone)}>{PRODUCT_STATUS[p.status].label}</span>
+                    <span className={cx("shrink-0 sm:w-24 text-right text-[11px] font-medium uppercase tracking-[0.1em]", PRODUCT_STATUS[p.status].tone)}>{PRODUCT_STATUS[p.status].label}</span>
                   </Link>
                 </li>
               ))}

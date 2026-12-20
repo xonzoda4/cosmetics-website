@@ -30,8 +30,11 @@ func New(api tg.API, svc *service.Services, cfg *config.Config, log *slog.Logger
 }
 
 // Init learns the bot username (needed for deep links) and prepares the delivery mode.
-func (b *Bot) Init(ctx context.Context) {
+func (b *Bot) Init(ctx context.Context) error {
 	if me, err := b.api.GetMe(ctx); err != nil {
+		if b.cfg.IsProd() && b.svc.BotUsername() == "" {
+			return fmt.Errorf("telegram getMe: %w", err)
+		}
 		b.log.Warn("telegram getMe failed (set BOT_USERNAME as a fallback)", "err", err)
 	} else {
 		b.svc.SetBotUsername(me.Username)
@@ -40,13 +43,14 @@ func (b *Bot) Init(ctx context.Context) {
 	switch b.cfg.BotMode {
 	case "webhook":
 		if err := b.api.SetWebhook(ctx, b.cfg.PublicAPIURL+"/telegram/webhook", b.cfg.TelegramWebhookSecret); err != nil {
-			b.log.Error("setWebhook failed", "err", err)
+			return fmt.Errorf("telegram setWebhook: %w", err)
 		}
 	case "polling":
 		if err := b.api.DeleteWebhook(ctx); err != nil {
-			b.log.Warn("deleteWebhook failed", "err", err)
+			return fmt.Errorf("telegram deleteWebhook: %w", err)
 		}
 	}
+	return nil
 }
 
 // Poll long-polls Telegram until ctx is cancelled (development mode).

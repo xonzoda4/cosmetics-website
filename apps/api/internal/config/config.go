@@ -112,6 +112,18 @@ func (c *Config) Validate() error {
 	if len(c.JWTSecret) < 32 {
 		errs = append(errs, "JWT_SECRET must be at least 32 characters")
 	}
+	if c.BotMode != "webhook" && c.BotMode != "polling" && c.BotMode != "off" {
+		errs = append(errs, "BOT_MODE must be polling, webhook or off")
+	}
+	if c.StorageDriver != "local" && c.StorageDriver != "s3" {
+		errs = append(errs, "STORAGE_DRIVER must be local or s3")
+	}
+	if c.StorageDriver == "s3" && (c.S3.AccessKey == "" || c.S3.SecretKey == "" || c.S3.PrivateBucket == c.S3.PublicBucket) {
+		errs = append(errs, "S3 requires credentials and separate private and public buckets")
+	}
+	if c.IsProd() && c.BotMode == "off" {
+		errs = append(errs, "Telegram login requires a bot in production")
+	}
 	if c.BotMode != "off" && c.TelegramToken == "" {
 		errs = append(errs, "TELEGRAM_BOT_TOKEN is required unless BOT_MODE=off")
 	}

@@ -92,12 +92,15 @@ func New(cfg *config.Config, pool *pgxpool.Pool, o Options) (*App, error) {
 }
 
 // StartBot resolves the bot identity and, in polling mode, starts the update loop.
-func (a *App) StartBot(ctx context.Context) {
+func (a *App) StartBot(ctx context.Context) error {
 	if a.Bot == nil {
-		return
+		return nil
 	}
-	a.Bot.Init(ctx)
+	if err := a.Bot.Init(ctx); err != nil {
+		return err
+	}
 	if a.cfg.BotMode == "polling" {
 		go a.Bot.Poll(ctx)
 	}
+	return nil
 }

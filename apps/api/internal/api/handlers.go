@@ -122,7 +122,7 @@ func (a *API) updateMe(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *API) paymentInfo(w http.ResponseWriter, r *http.Request) {
-	p, err := a.svc.Settings.Payment(r.Context())
+	p, err := a.svc.Settings.Payment(r.Context(), r.URL.Query()["variantId"])
 	a.respond(w, r, http.StatusOK, p, err)
 }
 
